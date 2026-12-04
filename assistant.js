@@ -196,18 +196,18 @@ Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), 
       setState("thinking", "Pensando…");
       let reply;
       try {
-        const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json", ...(localStorage.getItem("otoPainel.token") ? { Authorization: "Bearer " + localStorage.getItem("otoPainel.token") } : {}) },
           body: JSON.stringify({ messages: [{ role: "system", content: sistema() }, ...hist.slice(-12)] }) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.reply) throw new Error(j.error || "sem resposta");
+        if (!r.ok || !j.reply) throw new Error(j.erro || j.error || "sem resposta");
         reply = j.reply;
         hist.push({ role: "assistant", content: reply });
       } catch (e) {
         hist.pop();
         setState("idle", "Pronto");
-        return say(location.port === "7778"
-          ? `Meu cérebro não respondeu agora (${String(e.message).slice(0, 120)}). Tenta de novo em alguns segundos.`
-          : "Pra conversar sobre qualquer assunto eu preciso do servidor: rode python3 server.py (com ANTHROPIC_API_KEY) e abra 127.0.0.1:7778.");
+        return say(location.port === "7778" || otoTemLogin
+          ? `Não consegui responder agora: ${String(e.message).slice(0, 160)}`
+          : "Aqui eu só respondo aos comandos do painel. Pra conversar sobre qualquer assunto, use o OTO no link da Netlify.");
       }
       return say(reply);
     }

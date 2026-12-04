@@ -4,12 +4,12 @@
 //            POST /api/recuperar {email, codigo, nova}     -> {token, conta, codigo}
 // Com login (Authorization: Bearer <token>):
 //            GET/PUT /api/conta | POST /api/senha {atual, nova} | POST /api/codigo {senha}
-//            POST /api/sair-todos | POST /api/excluir {senha}
+//            POST /api/sair-todos | POST /api/excluir {senha} | POST /api/chat {messages} -> {reply}
 import { getStore } from "@netlify/blobs";
 import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 
 const SEGREDO = process.env.OTO_SECRET;
-const DIAS = 30, MAX_FALHAS = 5, BLOQUEIO_MIN = 15;
+const DIAS = 30, MAX_FALHAS = 5, BLOQUEIO_MIN = 15, LIMITE_CHAT = 100;
 const json = (dados, status = 200) => new Response(JSON.stringify(dados), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const chave = email => createHash("sha256").update(email).digest("hex");
@@ -125,6 +125,28 @@ export default async (req) => {
     const atual = { ...user, v: (user.v || 0) + 1 };
     await db.setJSON(k, atual);
     return json({ token: novoToken(atual) });
+  }
+  if (rota === "chat") {
+    // IA compatível com a API da OpenAI (padrão: Groq, gratuita). Chave só nas variáveis da Netlify.
+    if (!process.env.AI_KEY) return json({ erro: "a IA ainda não foi ligada no servidor (falta a chave AI_KEY)." }, 503);
+    const hoje = new Date().toISOString().slice(0, 10), uk = `chat:${k}:${hoje}`;
+    const usadas = (await tent.get(uk, { type: "json" }))?.n || 0;
+    if (usadas >= LIMITE_CHAT) return json({ erro: `você chegou ao limite de ${LIMITE_CHAT} mensagens de hoje. Volta amanhã!` }, 429);
+    const msgs = Array.isArray(corpo.messages) ? corpo.messages : [];
+    const ok = msgs.length && msgs.every(m => m && ["system", "user", "assistant"].includes(m.role) && typeof m.content === "string" && m.content.length <= 8000);
+    if (!ok) return json({ erro: "Mensagens inválidas." }, 400);
+    const enviar = [msgs.find(m => m.role === "system"), ...msgs.filter(m => m.role !== "system").slice(-20)].filter(Boolean);
+    await tent.setJSON(uk, { n: usadas + 1 });
+    try {
+      const r = await fetch((process.env.AI_BASE_URL || "https://api.groq.com/openai/v1") + "/chat/completions", {
+        method: "POST", signal: AbortSignal.timeout(25000),
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.AI_KEY },
+        body: JSON.stringify({ model: process.env.AI_MODEL || "groq/compound-mini", messages: enviar, max_tokens: 900 }) });
+      const j = await r.json().catch(() => ({}));
+      const reply = j.choices?.[0]?.message?.content;
+      if (!r.ok || !reply) return json({ erro: "a IA não respondeu agora. Tenta de novo em alguns segundos." }, 502);
+      return json({ reply });
+    } catch { return json({ erro: "a IA demorou demais. Tenta de novo." }, 504); }
   }
   if (rota === "excluir") {
     const r = await precisaSenha(); if (r) return r;
