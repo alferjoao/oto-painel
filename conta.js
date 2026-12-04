@@ -91,35 +91,121 @@
   }).join("")}</div>`;
   const tela = (main, inner) => { main.innerHTML = `<section class="criar"><div class="cbox">${inner}</div></section>`; };
 
-  // Tela de entrar / criar acesso (e-mail e senha)
+  // Campo de senha com botão de mostrar/ocultar
+  const campoSenha = (id, auto, rotulo) => `<label class="clabel" for="${id}">${rotulo}</label>
+    <div class="senha"><input id="${id}" class="cinput" type="password" autocomplete="${auto}" minlength="8" maxlength="200" required>
+    <button type="button" class="olho" data-olho="${id}" aria-label="Mostrar senha" aria-pressed="false">👁</button></div>`;
+  const ligaOlhos = main => main.querySelectorAll("[data-olho]").forEach(b => b.onclick = () => {
+    const i = main.querySelector("#" + b.dataset.olho), ver = i.type === "password";
+    i.type = ver ? "text" : "password"; b.setAttribute("aria-pressed", ver); b.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha");
+  });
+  const entra = (r, pronto) => {
+    localStorage.setItem(TKEY, r.token); localStorage.removeItem(PKEY);
+    if (r.conta) localStorage.setItem(CKEY, JSON.stringify(r.conta)); else localStorage.removeItem(CKEY);
+    pronto();
+  };
+
+  // Mostra o código de recuperação uma única vez
+  function telaCodigo(main, codigo, titulo, depois) {
+    main.innerHTML = `<section class="criar login"><div class="cbox lbox">
+      <h1>${titulo}</h1>
+      <p class="csub">Guarde este <b>código de recuperação</b> num lugar seguro (anote ou salve no gerenciador de senhas). É com ele que você troca a senha se esquecer. Ele só aparece agora.</p>
+      <div class="codigo" id="cod">${esc(codigo)}</div>
+      <button type="button" class="btn ghost" id="copia">Copiar código</button>
+      <label class="ccheck"><input type="checkbox" id="guardei"> Guardei o código</label>
+      <button type="button" class="btn primary lbtn" id="seguir" disabled>Continuar</button></div></section>`;
+    main.querySelector("#copia").onclick = async e => { try { await navigator.clipboard.writeText(codigo); e.target.textContent = "Copiado ✓"; } catch { e.target.textContent = "Selecione e copie"; } };
+    main.querySelector("#guardei").onchange = e => { main.querySelector("#seguir").disabled = !e.target.checked; };
+    main.querySelector("#seguir").onclick = depois;
+  }
+
+  // Tela de entrar / criar acesso / esqueci a senha
   window.renderEntrar = function (main, pronto) {
-    let cadastro = false;
+    let modo = "entrar";
+    const TIT = { entrar: "Entrar", cadastrar: "Criar acesso", recuperar: "Esqueci minha senha" };
     const desenha = () => {
       main.innerHTML = `<section class="criar login"><div class="intro-logo mini" aria-hidden="true">OTO</div><form class="cbox lbox" novalidate>
-        <h1>${cadastro ? "Criar acesso" : "Entrar"}</h1>
+        <h1>${TIT[modo]}</h1>
+        ${modo === "recuperar" ? `<p class="csub">Use o código de recuperação que você recebeu ao criar o acesso.</p>` : ""}
         <label class="clabel" for="lEmail">E-mail</label>
-        <input id="lEmail" class="cinput" type="email" autocomplete="email" required>
-        <label class="clabel" for="lSenha">Senha ${cadastro ? "<small>(mínimo 8 caracteres)</small>" : ""}</label>
-        <input id="lSenha" class="cinput" type="password" autocomplete="${cadastro ? "new-password" : "current-password"}" minlength="8" required>
+        <input id="lEmail" class="cinput" type="email" autocomplete="email" maxlength="254" required>
+        ${modo === "recuperar" ? `<label class="clabel" for="lCod">Código de recuperação</label>
+          <input id="lCod" class="cinput" autocomplete="one-time-code" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" required>
+          ${campoSenha("lSenha", "new-password", "Nova senha <small>(mínimo 8 caracteres)</small>")}`
+        : campoSenha("lSenha", modo === "cadastrar" ? "new-password" : "current-password", `Senha ${modo === "cadastrar" ? "<small>(mínimo 8 caracteres)</small>" : ""}`)}
         <p class="cerr" id="cErr" role="alert" hidden></p>
-        <button class="btn primary lbtn" type="submit">${cadastro ? "Criar acesso" : "Entrar"}</button>
-        <p class="ltroca">${cadastro ? "Já tem acesso?" : "Novo por aqui?"} <button type="button" class="link-btn" id="lTroca">${cadastro ? "Entrar" : "Criar acesso agora"}</button></p>
+        <button class="btn primary lbtn" type="submit">${TIT[modo] === "Esqueci minha senha" ? "Trocar senha" : TIT[modo]}</button>
+        ${modo === "entrar" ? `<p class="ltroca"><button type="button" class="link-btn" data-modo="recuperar">Esqueci minha senha</button></p>` : ""}
+        <p class="ltroca">${modo === "entrar" ? `Novo por aqui? <button type="button" class="link-btn" data-modo="cadastrar">Criar acesso agora</button>`
+          : `Já tem acesso? <button type="button" class="link-btn" data-modo="entrar">Entrar</button>`}</p>
       </form></section>`;
       main.querySelector("#lEmail").focus();
-      main.querySelector("#lTroca").onclick = () => { cadastro = !cadastro; desenha(); };
+      ligaOlhos(main);
+      main.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => { modo = b.dataset.modo; desenha(); });
       main.querySelector("form").onsubmit = async e => {
         e.preventDefault();
-        const btn = main.querySelector(".lbtn"), erro = main.querySelector("#cErr");
+        const btn = main.querySelector(".lbtn"), erro = main.querySelector("#cErr"), txt = btn.textContent;
+        const senha = main.querySelector("#lSenha").value;
+        if ((modo !== "entrar") && senha.length < 8) { erro.textContent = "A senha precisa ter pelo menos 8 caracteres."; erro.hidden = false; return; }
         btn.disabled = true; btn.textContent = "Aguarde…"; erro.hidden = true;
-        const r = await api(cadastro ? "cadastrar" : "entrar", "POST",
-          { email: main.querySelector("#lEmail").value, senha: main.querySelector("#lSenha").value }).catch(() => ({ erro: "Sem conexão. Tente de novo." }));
-        if (!r.token) { erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false; btn.disabled = false; btn.textContent = cadastro ? "Criar acesso" : "Entrar"; return; }
-        localStorage.setItem(TKEY, r.token); localStorage.removeItem(PKEY);
-        if (r.conta) localStorage.setItem(CKEY, JSON.stringify(r.conta)); else localStorage.removeItem(CKEY);
-        pronto();
+        const email = main.querySelector("#lEmail").value;
+        const dados = modo === "recuperar" ? { email, codigo: main.querySelector("#lCod").value, nova: senha } : { email, senha };
+        const r = await api(modo, "POST", dados).catch(() => ({ erro: "Sem conexão. Tente de novo." }));
+        if (!r.token) { erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false; btn.disabled = false; btn.textContent = txt; return; }
+        if (r.codigo) telaCodigo(main, r.codigo, modo === "cadastrar" ? "Acesso criado!" : "Senha trocada!", () => entra(r, pronto));
+        else entra(r, pronto);
       };
     };
     desenha();
+  };
+
+  // Conta e segurança: trocar senha, novo código, sair de todos os aparelhos, excluir conta
+  window.renderSeguranca = function (main, voltar) {
+    main.innerHTML = `<section class="criar"><div class="cbox">
+      <h1>Conta e segurança</h1><p class="csub">Acesso de ${esc(conta()?.nome || "")}.</p>
+      <form class="sbloco" id="fSenha" novalidate><h2>Trocar senha</h2>
+        ${campoSenha("sAtual", "current-password", "Senha atual")}${campoSenha("sNova", "new-password", "Nova senha <small>(mínimo 8 caracteres)</small>")}
+        <p class="cerr" hidden></p><button class="btn primary">Trocar senha</button></form>
+      <form class="sbloco" id="fCod" novalidate><h2>Código de recuperação</h2>
+        <p class="csub">Gere um novo se perdeu o antigo. O anterior deixa de valer.</p>
+        ${campoSenha("cSenha", "current-password", "Sua senha")}<p class="cerr" hidden></p><button class="btn ghost">Gerar novo código</button></form>
+      <div class="sbloco"><h2>Aparelhos</h2><p class="csub">Encerra o acesso em todos os outros aparelhos e navegadores.</p>
+        <p class="cerr" hidden></p><button type="button" class="btn ghost" id="sTodos">Sair de todos os aparelhos</button></div>
+      <form class="sbloco perigo" id="fDel" novalidate><h2>Excluir conta</h2>
+        <p class="csub">Apaga seu acesso, seus perfis e configurações do servidor. Não dá para desfazer.</p>
+        ${campoSenha("dSenha", "current-password", "Sua senha")}<p class="cerr" hidden></p><button class="btn danger-ghost">Excluir minha conta</button></form>
+      <div class="cnav"><button type="button" class="btn ghost" id="sVolta">Voltar</button><span></span></div></div></section>`;
+    ligaOlhos(main);
+    const msg = (el, t, ok) => { const p = el.querySelector(".cerr"); p.textContent = t; p.hidden = false; p.classList.toggle("ok", !!ok); };
+    const envia = async (form, rota, dados) => {
+      const b = form.querySelector("button:not(.olho)"); b.disabled = true;
+      const r = await api(rota, "POST", dados).catch(() => ({ erro: "Sem conexão." }));
+      b.disabled = false;
+      if (r.status === 401 && /Sessão/.test(r.erro || "")) { otoSair(); return null; }
+      if (r.erro) { msg(form, r.erro); return null; }
+      return r;
+    };
+    main.querySelector("#fSenha").onsubmit = async e => {
+      e.preventDefault(); const f = e.target, nova = f.querySelector("#sNova").value;
+      if (nova.length < 8) return msg(f, "A nova senha precisa ter pelo menos 8 caracteres.");
+      const r = await envia(f, "senha", { atual: f.querySelector("#sAtual").value, nova });
+      if (r) { localStorage.setItem(TKEY, r.token); f.reset(); msg(f, "Senha trocada. Os outros aparelhos foram desconectados.", true); }
+    };
+    main.querySelector("#fCod").onsubmit = async e => {
+      e.preventDefault(); const r = await envia(e.target, "codigo", { senha: e.target.querySelector("#cSenha").value });
+      if (r) telaCodigo(main, r.codigo, "Novo código gerado", () => window.renderSeguranca(main, voltar));
+    };
+    main.querySelector("#sTodos").onclick = async e => {
+      const bloco = e.target.closest(".sbloco"), r = await envia(bloco, "sair-todos", {});
+      if (r) { localStorage.setItem(TKEY, r.token); msg(bloco, "Pronto: só este aparelho continua conectado.", true); }
+    };
+    main.querySelector("#fDel").onsubmit = async e => {
+      e.preventDefault();
+      if (!confirm("Excluir sua conta do OTO? Isso apaga tudo e não pode ser desfeito.")) return;
+      const r = await envia(e.target, "excluir", { senha: e.target.querySelector("#dSenha").value });
+      if (r) { otoSair(); }
+    };
+    main.querySelector("#sVolta").onclick = voltar;
   };
 
   // Criação/edição da conta: nome e jeito de falar (2 passos)

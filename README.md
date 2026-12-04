@@ -36,5 +36,13 @@ HTML, CSS e JavaScript puros, sem build. Usa canvas para as ondas e a Web Speech
 
 `P` troca o perfil · `0`–`4` trocam a tela · `N` cria uma tarefa · `/` busca · `?` abre a ajuda
 
+## Segurança
+- Senhas e códigos de recuperação guardados só como hash (scrypt com sal).
+- "Esqueci minha senha" com código de recuperação mostrado uma única vez no cadastro.
+- 5 tentativas erradas bloqueiam o e-mail por 15 minutos.
+- Trocar a senha ou "sair de todos os aparelhos" invalida as sessões antigas.
+- Excluir conta apaga tudo do servidor.
+- Cabeçalhos de segurança (CSP, X-Frame-Options, HSTS) em `_headers`.
+
 ## Créditos
 Avatares 3D: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) da Microsoft, licença MIT.

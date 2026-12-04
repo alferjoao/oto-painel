@@ -64,6 +64,7 @@
     "/inicio": { title: "Início", render: m => window.renderAssistant(m, api(), modo()) },
     "/perfis": { title: "Quem está usando?", render: renderProfiles },
     "/entrar": { title: "Entrar", render: m => renderEntrar(m, () => { introVista = false; location.hash = otoConta() ? "#/perfis" : "#/criar"; }) },
+    "/seguranca": { title: "Conta e segurança", render: m => renderSeguranca(m, irPerfis) },
     "/criar": { title: "Sua conta", render: m => renderCriar(m, () => { introVista = false; irPerfis(); }) },
     "/perfil/novo": { title: "Novo perfil", render: m => renderPerfilForm(m, null, () => { irPerfis(); }) },
     "/atalhos": { title: "Atalhos", render: renderShortcuts },
@@ -76,7 +77,8 @@
 
   function route() {
     let path = location.hash.slice(1) || "/inicio";
-    const livres = ["/perfis", "/criar", "/perfil/novo", "/entrar"];
+    const livres = ["/perfis", "/criar", "/perfil/novo", "/entrar", "/seguranca"];
+    if (path === "/seguranca" && !otoTemLogin) path = "/perfis";
     if (otoPrecisaLogin()) path = "/entrar";
     else if (!otoConta()) path = "/criar";
     else if (!otoConta().perfis.length && path !== "/criar") path = "/perfil/novo";
@@ -118,7 +120,7 @@
       <div class="pgrid">${ps.map((p, i) => `<button type="button" class="ptile" data-perfil="${esc(p.id)}" style="--c:${CORES[i % 3]};--i:${i}">
         <span class="pav" aria-hidden="true">${avatarSVG(p.av)}<span class="pedit">✎</span></span><b>${esc(p.nome)}</b><small>${esc(p.usos.map(otoUsoNome).join(", "))}</small></button>`).join("")}
         ${cabe ? `<button type="button" class="ptile padd" style="--i:${ps.length}"><span class="pav" aria-hidden="true">+</span><b>Adicionar perfil</b><small>${ps.length}/${otoMaxPerfis}</small></button>` : ""}</div>
-      <div class="pacts"><button type="button" class="pmanage" id="gerir" aria-pressed="false">Gerenciar perfis</button><a class="pmanage" href="#/criar">Editar conta</a>${otoTemLogin ? `<button type="button" class="pmanage" id="sair">Sair</button>` : ""}</div></section>
+      <div class="pacts"><button type="button" class="pmanage" id="gerir" aria-pressed="false">Gerenciar perfis</button><a class="pmanage" href="#/criar">Editar conta</a>${otoTemLogin ? `<a class="pmanage" href="#/seguranca">Segurança</a><button type="button" class="pmanage" id="sair">Sair</button>` : ""}</div></section>
       <div class="pload" hidden aria-live="polite"><div class="ring"></div><span class="sr-only">Entrando…</span></div>`;
     const sec = main.querySelector(".profiles");
     const go = id => {
