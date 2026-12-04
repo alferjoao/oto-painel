@@ -47,7 +47,7 @@
           ${alert(open.length, `tarefas abertas${late.length ? ` · ${late.length} atrasada(s)` : ""}`, "#/tarefas", late.length ? "warn" : "ok")}
           ${alert(pause.filter(a => conferidos.has(a.id)).length + "/" + pause.length, "pausas conferidas", "#/relatorio", "ok")}`
           : `<div class="hud-title">PERGUNTE QUALQUER COISA</div>
-          ${["Me explica arrow functions em JS", "Monta um plano de estudo pra hoje", "Carro bom até 60 mil?", "Tesouro Selic ou CDB?", "Indica uma série boa", "Me conta uma curiosidade"].map(q => `<a href="#" class="hud-link" data-ask="${esc(q)}">${esc(q)}</a>`).join("")}`}
+          ${otoSugestoes().map(q => `<a href="#" class="hud-link" data-ask="${esc(q)}">${esc(q)}</a>`).join("")}`}
         </aside>
         <div class="jv-chat">
           <div class="jv-log" id="jvLog" role="log" aria-live="polite" aria-label="Conversa com o OTO"></div>
@@ -185,8 +185,9 @@
 
     // ---- IA: tudo que não é comando do painel ----
     const hist = [];
-    const sistema = () => `Você é o OTO, assistente pessoal do chefe: leal, direto, bem-humorado, fala português do Brasil informal e curto.
-Sobre o chefe: dono deste painel; usa o perfil Trabalho para acompanhar campanhas de anúncios de vários clientes e o perfil Pessoal para diversão, pesquisas, estudos e código. Chame-o de chefe.
+    const N = otoConta()?.nome || "você";
+    const sistema = () => `Você é o OTO, assistente pessoal: leal, prestativo, fala português do Brasil.
+${otoPerfilIA()} O perfil Trabalho acompanha campanhas de anúncios; o perfil Pessoal é para o resto.
 Perfil aberto agora: ${mode}. ${work ? `Dados do painel (30 dias): investido ${brl(T.spent)}, faturado ${brl(T.value)}, ROAS ${x(roas)}, custo/compra ${brl(cpa)}, ${pause.length} anúncios para pausar, ${crit.length} contas críticas, ${open.length} tarefas abertas.` : ""}
 Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), estudos, carros, investimentos (informação geral, sem prometer retorno; você não é consultor financeiro), filmes, curiosidades. Se não souber algo atual (preço de hoje, notícia), diga isso e sugira onde conferir. Responda em no máximo 6 linhas, salvo se ele pedir mais ou for código. Hoje é ${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.`;
     async function ai(text) {
@@ -215,9 +216,9 @@ Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), 
       const text = raw.trim(); if (!text) return;
       userSays(text);
       const t = norm(text);
-      // perguntas sobre o próprio OTO vêm antes do humor do chefe
+      // perguntas sobre o próprio OTO vêm antes do humor da pessoa
       if (/\b(voce|vc|tu|ce)\b.{0,12}\b(bem|bom|ok|tranquil|de boa)\b|tudo (bem|certo|bom|tranquilo|beleza|joia)( com (voce|vc)| ai)?\W*$|como (voce|vc|ce) (esta|ta|vai)|e (voce|vc)\??$/.test(t))
-        return say(["Tô ótimo, chefe! Sistemas 100%, café virtual tomado. E você, como tá de verdade?", "Tudo certo por aqui, todos os circuitos funcionando. Valeu por perguntar! E aí, como foi teu dia?"][Math.random() * 2 | 0], "", ["Tô bem", "Cansado", "Estressado"]);
+        return say([`Tô ótimo, ${N}! Sistemas 100%, café virtual tomado. E você, como tá de verdade?`, "Tudo certo por aqui, todos os circuitos funcionando. Valeu por perguntar! E aí, como foi teu dia?"][Math.random() * 2 | 0], "", ["Tô bem", "Cansado", "Estressado"]);
       if (work) {
         const acc = accounts.find(a => norm(a.name).split(/\s+/).filter(w => w.length > 3 && !/burg|pizz|hamb|lanch|resta/.test(w)).some(w => t.includes(w)))
           || accounts.find(a => t.includes(norm(a.name)));
@@ -231,11 +232,11 @@ Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), 
         if (acc) return C.conta(acc);
         if (/resumo|desempenho|como (estao|tao) (as )?contas|roas|faturamento/.test(t)) return C.resumo();
       }
-      if (t.length < 40 && /^(to|estou|tou|me sinto|ando|tô)?\s*(bem|otimo|tranquil|de boa|feliz|animad|suave)/.test(t)) return say(`Que bom ouvir isso, chefe! Bora aproveitar a energia.${work && pause.length ? ` Tem ${pause.length} anúncios pedindo sua conferência.` : ""} No que eu te ajudo?`, "", work ? ["Mostra o resumo", "O que pausar?"] : []);
+      if (t.length < 40 && /^(to|estou|tou|me sinto|ando|tô)?\s*(bem|otimo|tranquil|de boa|feliz|animad|suave)/.test(t)) return say(`Que bom ouvir isso, ${N}! Bora aproveitar a energia.${work && pause.length ? ` Tem ${pause.length} anúncios pedindo sua conferência.` : ""} No que eu te ajudo?`, "", work ? ["Mostra o resumo", "O que pausar?"] : []);
       if (t.length < 40 && /cansad|exaust|sono|esgotad/.test(t)) return say(work ? `Entendo. Vou ser direto pra te poupar: hoje o que mais importa é ${pause.length ? `conferir ${pause.length} anúncios para pausar` : "manter o que está rodando"}${late.length ? ` e ${late.length} tarefa(s) atrasada(s)` : ""}. O resto pode esperar. E bebe uma água.` : "Então pega leve hoje. Bebe uma água, levanta um pouco, e se quiser eu te distraio com algo leve.", "", work ? ["O que pausar?", "Minhas tarefas"] : ["Me conta uma curiosidade"]);
       if (t.length < 40 && /estress|ansios|\bmal\b|triste|correria|pressao/.test(t)) return say("Respira um pouco. Uma coisa de cada vez: eu organizo e você só decide. Quer desabafar ou quer que eu ajude a destravar algo?");
-      if (/^(obrigad|valeu|vlw|tmj)/.test(t)) return say("Tamo junto, chefe. Tô aqui se precisar.");
-      if (/^(oi|ola|e ai|eai|fala|bom dia|boa tarde|boa noite)\W*$/.test(t)) return say(`${saud}, chefe! Como você está?`, "", ["Tô bem", "Cansado", "E você, tá bem?"]);
+      if (/^(obrigad|valeu|vlw|tmj)/.test(t)) return say(`Tamo junto, ${N}. Tô aqui se precisar.`);
+      if (/^(oi|ola|e ai|eai|fala|bom dia|boa tarde|boa noite)\W*$/.test(t)) return say(`${saud}, ${N}! Como você está?`, "", ["Tô bem", "Cansado", "E você, tá bem?"]);
       if (/^(que horas|que dia|hora|data)\W*/.test(t) && t.length < 25) return say(`Agora são ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} de ${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}.`);
       return ai(text);
     }
@@ -260,7 +261,7 @@ Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), 
 
     // Abertura
     setState("idle", "Pronto");
-    say(work ? `${saud}, chefe. Sistemas online. Como você está hoje?` : mode === "pessoal" ? `${saud}, chefe. Modo pessoal: código, estudos, carros, investimentos, o que precisar. Como você está?` : `${saud}, chefe! Modo diversão ligado. Bora relaxar um pouco? Como você está?`,
+    say(work ? `${saud}, ${N}. Sistemas online. Como você está hoje?` : mode === "pessoal" ? `${saud}, ${N}. Tô pronto pra te ajudar com ${otoSugestoes().length ? "o que você escolheu" : "o que precisar"}. Como você está?` : `${saud}, ${N}! Modo diversão ligado. Bora relaxar um pouco? Como você está?`,
       "", work ? ["Tô bem", "Cansado", "Estressado", "Mostra o resumo"] : ["Tô bem", "Cansado", "E você, tá bem?"]);
     if (work) say(`Enquanto isso: ${pause.length} anúncios aguardam sua conferência e ${crit.length} contas estão críticas.`, "", ["Tô bem", "Cansado", "Estressado", "O que pausar?"]);
 

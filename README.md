@@ -1,6 +1,6 @@
 # OTO Painel
 
-Painel de controle pessoal com um assistente de IA chamado **OTO**. Ao abrir, você vê uma abertura animada e escolhe o perfil, como na tela "Quem está assistindo?" de um streaming:
+Painel de controle pessoal com um assistente de IA chamado **OTO**. Qualquer pessoa pode criar a própria conta: o OTO pergunta o nome, pra que você vai usá-lo (estudos, programação, finanças, carros, diversão, anúncios...) e como prefere que ele fale, e se adapta a isso. A conta fica salva só no seu navegador. Ao abrir, você vê uma abertura animada e escolhe o perfil, como na tela "Quem está assistindo?" de um streaming:
 
 - **Trabalho**: acompanha contas de anúncio (Meta Ads), com visão geral, relatório por loja, o que pausar, o que escalar e lista de tarefas.
 - **Pessoal**: diversão, pesquisas, estudos, programação e atalhos que você mesmo adiciona.
