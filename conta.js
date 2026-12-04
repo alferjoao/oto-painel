@@ -30,6 +30,17 @@
   const conta = () => { try { const c = JSON.parse(localStorage.getItem(CKEY)); return c && c.nome ? c : null; } catch { return null; } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Link de importação: #/importar/<base64 do JSON da conta> já deixa a conta pronta neste navegador.
+  const imp = location.hash.match(/^#\/importar\/(.+)$/);
+  if (imp) {
+    try {
+      const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(imp[1])))));
+      if (c && c.nome && Array.isArray(c.usos)) localStorage.setItem(CKEY, JSON.stringify({
+        nome: String(c.nome).slice(0, 30), usos: c.usos.map(String).filter(u => USOS.some(x => x[0] === u)),
+        tom: TONS.some(t => t[0] === c.tom) ? c.tom : "descontraido", sobre: String(c.sobre || "").slice(0, 160) }));
+    } catch { /* link quebrado: segue para criar conta */ }
+    history.replaceState(null, "", "#/perfis");
+  }
   window.otoConta = conta;
   window.otoSugestoes = () => {
     const usos = conta()?.usos || [];
