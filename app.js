@@ -601,5 +601,7 @@ Arquivo:`;
 
   window.addEventListener("hashchange", route);
   updateTaskCount();
+  // Toda abertura começa na abertura animada + "Quem está usando?", como na Netflix.
+  if (location.hash !== "#/perfis") history.replaceState(null, "", "#/perfis");
   route();
 })();
