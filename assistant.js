@@ -30,7 +30,7 @@
           ${work ? `${hud("Investido 30d", brl(T.spent))}
           ${hud("Faturado 30d", brl(T.value))}
           ${hud("ROAS", x(roas), Math.min(roas / 12, 1))}
-          ${hud("Custo/compra", brl(cpa), Math.min(10 / Math.max(cpa, .01), 1))}` : hud("Perfil", "Pessoal")}
+          ${hud("Custo/compra", brl(cpa), Math.min(10 / Math.max(cpa, .01), 1))}` : hud("Perfil", esc(otoPerfil()?.nome || "Pessoal"))}
         </aside>
         <div class="jv-center">
           <div class="core" id="jvCore" data-state="idle" role="img" aria-label="Ondas de voz do OTO">
@@ -187,7 +187,7 @@
     const hist = [];
     const N = otoConta()?.nome || "você";
     const sistema = () => `Você é o OTO, assistente pessoal: leal, prestativo, fala português do Brasil.
-${otoPerfilIA()} O perfil Trabalho acompanha campanhas de anúncios; o perfil Pessoal é para o resto.
+${otoPerfilIA()} Você pesquisa e responde sobre QUALQUER assunto (ciência, história, notícias, lugares, produtos, código, saúde, dinheiro, curiosidades), mesmo fora do propósito do perfil; o propósito só orienta sugestões e exemplos.
 Perfil aberto agora: ${mode}. ${work ? `Dados do painel (30 dias): investido ${brl(T.spent)}, faturado ${brl(T.value)}, ROAS ${x(roas)}, custo/compra ${brl(cpa)}, ${pause.length} anúncios para pausar, ${crit.length} contas críticas, ${open.length} tarefas abertas.` : ""}
 Ajude com qualquer assunto: código (dê exemplos curtos em blocos de código), estudos, carros, investimentos (informação geral, sem prometer retorno; você não é consultor financeiro), filmes, curiosidades. Se não souber algo atual (preço de hoje, notícia), diga isso e sugira onde conferir. Responda em no máximo 6 linhas, salvo se ele pedir mais ou for código. Hoje é ${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.`;
     async function ai(text) {

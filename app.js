@@ -61,9 +61,10 @@
 
   // ---------- Telas ----------
   const routes = {
-    "/inicio": { title: "Início", render: m => window.renderAssistant(m, api(), perfil()) },
+    "/inicio": { title: "Início", render: m => window.renderAssistant(m, api(), modo()) },
     "/perfis": { title: "Quem está usando?", render: renderProfiles },
-    "/criar": { title: "Sua conta", render: m => renderCriar(m, () => { localStorage.removeItem(PKEY); introVista = false; location.hash = "#/perfis"; }) },
+    "/criar": { title: "Sua conta", render: m => renderCriar(m, () => { introVista = false; irPerfis(); }) },
+    "/perfil/novo": { title: "Novo perfil", render: m => renderPerfilForm(m, null, () => { irPerfis(); }) },
     "/atalhos": { title: "Atalhos", render: renderShortcuts },
     "/": { title: "Visão geral", render: renderOverview },
     "/contas": { title: "Contas de anúncio", render: renderAccounts },
@@ -74,13 +75,19 @@
 
   function route() {
     let path = location.hash.slice(1) || "/inicio";
+    const livres = ["/perfis", "/criar", "/perfil/novo"];
     if (!otoConta()) path = "/criar";
-    else if (!perfil() && path !== "/perfis" && path !== "/criar") path = "/perfis";
-    document.body.dataset.perfil = perfil() || "";
-    document.body.classList.toggle("immersive", path === "/inicio" || path === "/perfis" || path === "/criar");
-    document.body.classList.toggle("choosing", path === "/perfis" || path === "/criar");
-    const accM = path.match(/^\/conta\/(\d+)$/);
-    const r = accM ? { title: (accById[accM[1]]?.name || "Conta") + " · Relatório", render: m => renderAccountReport(m, accM[1]) } : routes[path] || routes["/"];
+    else if (!otoConta().perfis.length && path !== "/criar") path = "/perfil/novo";
+    else if (!perfil() && !livres.includes(path) && !path.startsWith("/perfil/")) path = "/perfis";
+    if (path.startsWith("/") && ["/", "/contas", "/relatorio", "/tarefas"].includes(path) && perfil() && modo() !== "trabalho") path = "/inicio";
+    document.body.dataset.perfil = perfil() ? modo() : "";
+    const escolhendo = livres.includes(path) || path.startsWith("/perfil/");
+    document.body.classList.toggle("immersive", path === "/inicio" || escolhendo);
+    document.body.classList.toggle("choosing", escolhendo);
+    const accM = path.match(/^\/conta\/(\d+)$/), edM = path.match(/^\/perfil\/editar\/([\w-]+)$/);
+    const r = accM ? { title: (accById[accM[1]]?.name || "Conta") + " · Relatório", render: m => renderAccountReport(m, accM[1]) }
+      : edM ? { title: "Editar perfil", render: m => renderPerfilForm(m, edM[1], () => { irPerfis(); }) }
+      : routes[path] || routes["/"];
     const cur = accM ? "/contas" : routes[path] ? path : "/";
     document.querySelectorAll(".sidebar nav a").forEach(a =>
       a.dataset.route === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -93,47 +100,40 @@
 
   // ---------- Perfis (estilo "quem está assistindo?") ----------
   const PKEY = "otoPainel.perfil";
-  const PERFIS = [
-    { id: "trabalho", nome: "Trabalho", ico: "▦", cor: "#2f7cff", desc: "Contas de anúncio, relatórios e tarefas" },
-    { id: "pessoal", nome: "Pessoal", ico: "◆", cor: "#14b8a6", desc: "Diversão, pesquisas, estudos e o que quiser" },
-  ];
-  // Trabalho só aparece para quem disse que gerencia anúncios
-  const meusPerfis = () => PERFIS.filter(p => p.id !== "trabalho" || otoConta()?.usos.includes("anuncios"));
+  const irPerfis = () => { if (location.hash === "#/perfis") route(); else location.hash = "#/perfis"; };
+  const meusPerfis = () => otoConta()?.perfis || [];
   function perfil() { const p = localStorage.getItem(PKEY); return meusPerfis().some(x => x.id === p) ? p : ""; }
-  const AVKEY = "otoPainel.avatar.";
-  const avatarDe = id => { const v = parseInt(localStorage.getItem(AVKEY + id), 10); return v >= 0 && v < AVATARES ? v : (id === "trabalho" ? 6 : 31); };
+  // O painel de anúncios só existe em perfis criados para "Gerenciar anúncios"
+  const modo = () => otoPerfil()?.usos.includes("anuncios") ? "trabalho" : "pessoal";
+  const CORES = ["#2f7cff", "#14b8a6", "#e11d48"];
   let introVista = false;
   function renderProfiles(main) {
     const intro = !introVista && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     introVista = true;
+    const ps = meusPerfis(), cabe = ps.length < otoMaxPerfis;
     main.innerHTML = `${intro ? `<div class="intro" aria-hidden="true"><div class="intro-logo">${"OTO".split("").map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div></div>` : ""}
       <section class="profiles${intro ? " delay" : ""}"><h1>Quem está usando, ${esc(otoConta().nome)}?</h1>
-      <div class="pgrid">${meusPerfis().map((p, i) => `<button type="button" class="ptile" data-perfil="${p.id}" style="--c:${p.cor};--i:${i}">
-        <span class="pav" aria-hidden="true">${avatarSVG(avatarDe(p.id))}</span><b>${p.nome}</b><small>${p.desc}</small></button>`).join("")}</div>
-      <div class="pacts"><button type="button" class="pmanage" id="trocaAv">Trocar avatar</button><a class="pmanage" href="#/atalhos" data-need="pessoal">Gerenciar atalhos</a><a class="pmanage" href="#/criar">Editar conta</a></div></section>
-      <dialog class="avdlg" aria-labelledby="avTit"><h2 id="avTit">Escolha um avatar</h2>
-        <div class="avtabs">${meusPerfis().map((p, i) => `<button type="button" data-p="${p.id}" aria-pressed="${i === 0}">${p.nome}</button>`).join("")}</div>
-        <div class="avgrid">${Array.from({ length: AVATARES }, (_, n) => `<button type="button" data-av="${n}" aria-label="Avatar ${n + 1}">${avatarSVG(n)}</button>`).join("")}</div>
-        <button type="button" class="btn primary" data-close>Pronto</button></dialog>
+      <div class="pgrid">${ps.map((p, i) => `<button type="button" class="ptile" data-perfil="${esc(p.id)}" style="--c:${CORES[i % 3]};--i:${i}">
+        <span class="pav" aria-hidden="true">${avatarSVG(p.av)}<span class="pedit">✎</span></span><b>${esc(p.nome)}</b><small>${esc(p.usos.map(otoUsoNome).join(", "))}</small></button>`).join("")}
+        ${cabe ? `<button type="button" class="ptile padd" style="--i:${ps.length}"><span class="pav" aria-hidden="true">+</span><b>Adicionar perfil</b><small>${ps.length}/${otoMaxPerfis}</small></button>` : ""}</div>
+      <div class="pacts"><button type="button" class="pmanage" id="gerir" aria-pressed="false">Gerenciar perfis</button><a class="pmanage" href="#/criar">Editar conta</a></div></section>
       <div class="pload" hidden aria-live="polite"><div class="ring"></div><span class="sr-only">Entrando…</span></div>`;
+    const sec = main.querySelector(".profiles");
     const go = id => {
+      if (sec.classList.contains("editing")) { location.hash = "#/perfil/editar/" + id; return; }
       localStorage.setItem(PKEY, id);
       const tile = main.querySelector(`.ptile[data-perfil="${id}"]`);
-      main.querySelector(".profiles").classList.add("leaving"); tile.classList.add("picked");
+      sec.classList.add("leaving"); tile.classList.add("picked");
       setTimeout(() => { main.querySelector(".pload").hidden = false; }, 450);
       setTimeout(() => { location.hash = "#/inicio"; route(); }, 1500);
     };
-    main.querySelectorAll(".ptile").forEach(b => b.onclick = () => go(b.dataset.perfil));
-    const dlg = main.querySelector(".avdlg"); let alvo = meusPerfis()[0].id;
-    const marca = () => dlg.querySelectorAll("[data-av]").forEach(b => b.classList.toggle("on", +b.dataset.av === avatarDe(alvo)));
-    main.querySelector("#trocaAv").onclick = () => { marca(); dlg.showModal(); };
-    dlg.querySelectorAll(".avtabs button").forEach(b => b.onclick = () => { alvo = b.dataset.p; dlg.querySelectorAll(".avtabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); marca(); });
-    dlg.querySelectorAll("[data-av]").forEach(b => b.onclick = () => {
-      localStorage.setItem(AVKEY + alvo, b.dataset.av); marca();
-      main.querySelector(`.ptile[data-perfil="${alvo}"] .pav`).innerHTML = avatarSVG(+b.dataset.av);
-    });
-    dlg.querySelector("[data-close]").onclick = () => dlg.close();
-    main.querySelector("a.pmanage[href='#/atalhos']").onclick = e => { e.preventDefault(); localStorage.setItem(PKEY, "pessoal"); location.hash = "#/atalhos"; };
+    main.querySelectorAll(".ptile[data-perfil]").forEach(b => b.onclick = () => go(b.dataset.perfil));
+    const add = main.querySelector(".padd"); if (add) add.onclick = () => { location.hash = "#/perfil/novo"; };
+    main.querySelector("#gerir").onclick = e => {
+      const on = sec.classList.toggle("editing");
+      e.target.setAttribute("aria-pressed", on); e.target.textContent = on ? "Concluído" : "Gerenciar perfis";
+      sec.querySelector("h1").textContent = on ? "Gerenciar perfis" : `Quem está usando, ${otoConta().nome}?`;
+    };
   }
   const ATALHOS = [["YouTube", "https://www.youtube.com", "Vídeos"], ["Netflix", "https://www.netflix.com", "Filmes e séries"],
     ["Spotify", "https://open.spotify.com", "Música"], ["GitHub", "https://github.com", "Seus repositórios"],

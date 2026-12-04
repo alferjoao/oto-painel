@@ -397,3 +397,14 @@ button.pmanage{background:none;font-family:inherit;cursor:pointer}
 .av3d{display:grid;place-items:center;width:100%;height:100%;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--bg) 70%,#fff),color-mix(in srgb,var(--bg) 55%,#000))}
 .av3d img{width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
 .ptile:hover .av3d img{transform:scale(1.06);transition:transform .3s}
+
+/* ---- Perfis criados pela pessoa ---- */
+.padd .pav{background:none!important;border:2px dashed #555;color:#888;font-size:64px;display:grid;place-items:center}
+.padd:hover .pav{border-color:#fff;color:#fff}
+.pedit{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);font-size:40px;color:#fff}
+.profiles.editing .pedit{display:grid}
+.pform-top{display:flex;gap:18px;align-items:flex-end;margin-bottom:8px}.pform-top>div{flex:1}
+.pform-av{width:96px;height:96px;flex:none;border-radius:8px;overflow:hidden;border:2px solid #444;padding:0;background:none;cursor:pointer;position:relative}
+.pform-av span:last-child{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 0}
+.pf-avs{margin-top:12px}
+.btn.danger-ghost{color:#f87171;border-color:#f87171}
