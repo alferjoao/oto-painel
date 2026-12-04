@@ -1,6 +1,6 @@
 # OTO Painel
 
-Painel de controle pessoal com um assistente de IA chamado **OTO**. Qualquer pessoa pode criar a própria conta: o OTO pergunta o nome e como prefere que ele fale, e depois você cria até 3 perfis, cada um com seu propósito (pesquisas, estudos, programação, finanças, diversão, anúncios...). O OTO pesquisa sobre qualquer assunto e adapta as sugestões ao perfil. A conta fica salva só no seu navegador. Ao abrir, você vê uma abertura animada e escolhe o perfil, como na tela "Quem está assistindo?" de um streaming:
+Painel de controle pessoal com um assistente de IA chamado **OTO**. Qualquer pessoa pode criar a própria conta: o OTO pergunta o nome e como prefere que ele fale, e depois você cria até 3 perfis, cada um com seu propósito (pesquisas, estudos, programação, finanças, diversão, anúncios...). O OTO pesquisa sobre qualquer assunto e adapta as sugestões ao perfil. Na versão da Netlify cada pessoa tem login com e-mail e senha (Netlify Functions + Netlify Blobs, senhas com scrypt), e a conta e os perfis ficam salvos na nuvem. No GitHub Pages a conta fica só no navegador. Ao abrir, você vê uma abertura animada e escolhe o perfil, como na tela "Quem está assistindo?" de um streaming:
 
 - **Trabalho**: acompanha contas de anúncio (Meta Ads), com visão geral, relatório por loja, o que pausar, o que escalar e lista de tarefas.
 - **Pessoal**: diversão, pesquisas, estudos, programação e atalhos que você mesmo adiciona.

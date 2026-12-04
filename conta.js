@@ -30,7 +30,19 @@
   };
   const okUso = u => USOS.some(x => x[0] === u);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const salva = c => localStorage.setItem(CKEY, JSON.stringify(c));
+  // Na Netlify há login de verdade: a conta fica no servidor e este navegador guarda uma cópia.
+  const TKEY = "otoPainel.token", NUVEM = location.hostname.endsWith(".netlify.app");
+  const token = () => localStorage.getItem(TKEY);
+  const api = (rota, metodo, dados) => fetch("/api/" + rota, { method: metodo,
+    headers: { "Content-Type": "application/json", ...(token() ? { Authorization: "Bearer " + token() } : {}) },
+    body: dados ? JSON.stringify(dados) : undefined }).then(async r => ({ ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }));
+  const salva = c => {
+    localStorage.setItem(CKEY, JSON.stringify(c));
+    if (NUVEM && token()) api("conta", "PUT", { conta: c }).then(r => { if (r.status === 401) otoSair(); }).catch(() => {});
+  };
+  window.otoPrecisaLogin = () => NUVEM && !token();
+  window.otoSair = () => { [TKEY, CKEY, PKEY].forEach(k => localStorage.removeItem(k)); location.hash = "#/entrar"; };
+  window.otoTemLogin = NUVEM;
 
   // Lê a conta; contas do formato antigo (usos na conta) viram perfis.
   function conta() {
@@ -78,6 +90,37 @@
     return `<button type="button" class="cchip${on ? " on" : ""}" data-${campo}="${id}" aria-pressed="${on}"><span aria-hidden="true">${ico}</span><b>${nome}</b><small>${desc}</small></button>`;
   }).join("")}</div>`;
   const tela = (main, inner) => { main.innerHTML = `<section class="criar"><div class="cbox">${inner}</div></section>`; };
+
+  // Tela de entrar / criar acesso (e-mail e senha)
+  window.renderEntrar = function (main, pronto) {
+    let cadastro = false;
+    const desenha = () => {
+      main.innerHTML = `<section class="criar login"><div class="intro-logo mini" aria-hidden="true">OTO</div><form class="cbox lbox" novalidate>
+        <h1>${cadastro ? "Criar acesso" : "Entrar"}</h1>
+        <label class="clabel" for="lEmail">E-mail</label>
+        <input id="lEmail" class="cinput" type="email" autocomplete="email" required>
+        <label class="clabel" for="lSenha">Senha ${cadastro ? "<small>(mínimo 8 caracteres)</small>" : ""}</label>
+        <input id="lSenha" class="cinput" type="password" autocomplete="${cadastro ? "new-password" : "current-password"}" minlength="8" required>
+        <p class="cerr" id="cErr" role="alert" hidden></p>
+        <button class="btn primary lbtn" type="submit">${cadastro ? "Criar acesso" : "Entrar"}</button>
+        <p class="ltroca">${cadastro ? "Já tem acesso?" : "Novo por aqui?"} <button type="button" class="link-btn" id="lTroca">${cadastro ? "Entrar" : "Criar acesso agora"}</button></p>
+      </form></section>`;
+      main.querySelector("#lEmail").focus();
+      main.querySelector("#lTroca").onclick = () => { cadastro = !cadastro; desenha(); };
+      main.querySelector("form").onsubmit = async e => {
+        e.preventDefault();
+        const btn = main.querySelector(".lbtn"), erro = main.querySelector("#cErr");
+        btn.disabled = true; btn.textContent = "Aguarde…"; erro.hidden = true;
+        const r = await api(cadastro ? "cadastrar" : "entrar", "POST",
+          { email: main.querySelector("#lEmail").value, senha: main.querySelector("#lSenha").value }).catch(() => ({ erro: "Sem conexão. Tente de novo." }));
+        if (!r.token) { erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false; btn.disabled = false; btn.textContent = cadastro ? "Criar acesso" : "Entrar"; return; }
+        localStorage.setItem(TKEY, r.token); localStorage.removeItem(PKEY);
+        if (r.conta) localStorage.setItem(CKEY, JSON.stringify(r.conta)); else localStorage.removeItem(CKEY);
+        pronto();
+      };
+    };
+    desenha();
+  };
 
   // Criação/edição da conta: nome e jeito de falar (2 passos)
   window.renderCriar = function (main, pronto) {

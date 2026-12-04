@@ -408,3 +408,10 @@ button.pmanage{background:none;font-family:inherit;cursor:pointer}
 .pform-av span:last-child{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 0}
 .pf-avs{margin-top:12px}
 .btn.danger-ghost{color:#f87171;border-color:#f87171}
+
+/* ---- Login ---- */
+.login{grid-template-rows:auto 1fr;align-content:center;gap:28px}
+.intro-logo.mini{font:900 64px/1 "Bebas Neue","Arial Black",Impact,sans-serif;color:#2f7cff;text-shadow:0 0 24px rgba(47,124,255,.7);text-align:center;animation:none}
+.lbox{max-width:420px;margin:0 auto;background:rgba(0,0,0,.6);padding:40px 44px;border-radius:8px}
+.lbtn{width:100%;margin-top:22px;font-size:17px;padding:13px}
+.ltroca{color:#888;margin-top:18px}.ltroca .link-btn{color:#fff;font-size:inherit}
