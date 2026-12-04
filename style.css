@@ -392,3 +392,8 @@ button.pmanage{background:none;font-family:inherit;cursor:pointer}
 .cerr{color:#f87171;margin:10px 0 0}
 .cnav{display:flex;justify-content:space-between;margin-top:28px}
 .cnav .btn{font-size:16px;padding:12px 26px}
+
+/* ---- Avatares 3D ---- */
+.av3d{display:grid;place-items:center;width:100%;height:100%;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--bg) 70%,#fff),color-mix(in srgb,var(--bg) 55%,#000))}
+.av3d img{width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.ptile:hover .av3d img{transform:scale(1.06);transition:transform .3s}

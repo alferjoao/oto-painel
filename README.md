@@ -35,3 +35,6 @@ HTML, CSS e JavaScript puros, sem build. Usa canvas para as ondas e a Web Speech
 ## Atalhos
 
 `P` troca o perfil · `0`–`4` trocam a tela · `N` cria uma tarefa · `/` busca · `?` abre a ajuda
+
+## Créditos
+Avatares 3D: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) da Microsoft, licença MIT.
