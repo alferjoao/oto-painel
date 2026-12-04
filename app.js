@@ -96,6 +96,8 @@
     { id: "pessoal", nome: "Pessoal", ico: "◆", cor: "#14b8a6", desc: "Diversão, pesquisas, estudos e o que quiser" },
   ];
   function perfil() { const p = localStorage.getItem(PKEY); return PERFIS.some(x => x.id === p) ? p : ""; }
+  const AVKEY = "otoPainel.avatar.";
+  const avatarDe = id => { const v = parseInt(localStorage.getItem(AVKEY + id), 10); return v >= 0 && v < AVATARES ? v : (id === "trabalho" ? 6 : 31); };
   let introVista = false;
   function renderProfiles(main) {
     const intro = !introVista && !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -103,8 +105,12 @@
     main.innerHTML = `${intro ? `<div class="intro" aria-hidden="true"><div class="intro-logo">${"OTO".split("").map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div></div>` : ""}
       <section class="profiles${intro ? " delay" : ""}"><h1>Quem está usando?</h1>
       <div class="pgrid">${PERFIS.map((p, i) => `<button type="button" class="ptile" data-perfil="${p.id}" style="--c:${p.cor};--i:${i}">
-        <span class="pav" aria-hidden="true"><span class="pface">${p.ico}</span></span><b>${p.nome}</b><small>${p.desc}</small></button>`).join("")}</div>
-      <a class="pmanage" href="#/atalhos" data-need="pessoal">Gerenciar atalhos</a></section>
+        <span class="pav" aria-hidden="true">${avatarSVG(avatarDe(p.id))}</span><b>${p.nome}</b><small>${p.desc}</small></button>`).join("")}</div>
+      <div class="pacts"><button type="button" class="pmanage" id="trocaAv">Trocar avatar</button><a class="pmanage" href="#/atalhos" data-need="pessoal">Gerenciar atalhos</a></div></section>
+      <dialog class="avdlg" aria-labelledby="avTit"><h2 id="avTit">Escolha um avatar</h2>
+        <div class="avtabs">${PERFIS.map((p, i) => `<button type="button" data-p="${p.id}" aria-pressed="${i === 0}">${p.nome}</button>`).join("")}</div>
+        <div class="avgrid">${Array.from({ length: AVATARES }, (_, n) => `<button type="button" data-av="${n}" aria-label="Avatar ${n + 1}">${avatarSVG(n)}</button>`).join("")}</div>
+        <button type="button" class="btn primary" data-close>Pronto</button></dialog>
       <div class="pload" hidden aria-live="polite"><div class="ring"></div><span class="sr-only">Entrando…</span></div>`;
     const go = id => {
       localStorage.setItem(PKEY, id);
@@ -114,7 +120,16 @@
       setTimeout(() => { location.hash = "#/inicio"; route(); }, 1500);
     };
     main.querySelectorAll(".ptile").forEach(b => b.onclick = () => go(b.dataset.perfil));
-    main.querySelector(".pmanage").onclick = e => { e.preventDefault(); localStorage.setItem(PKEY, "pessoal"); location.hash = "#/atalhos"; };
+    const dlg = main.querySelector(".avdlg"); let alvo = PERFIS[0].id;
+    const marca = () => dlg.querySelectorAll("[data-av]").forEach(b => b.classList.toggle("on", +b.dataset.av === avatarDe(alvo)));
+    main.querySelector("#trocaAv").onclick = () => { marca(); dlg.showModal(); };
+    dlg.querySelectorAll(".avtabs button").forEach(b => b.onclick = () => { alvo = b.dataset.p; dlg.querySelectorAll(".avtabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); marca(); });
+    dlg.querySelectorAll("[data-av]").forEach(b => b.onclick = () => {
+      localStorage.setItem(AVKEY + alvo, b.dataset.av); marca();
+      main.querySelector(`.ptile[data-perfil="${alvo}"] .pav`).innerHTML = avatarSVG(+b.dataset.av);
+    });
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    main.querySelector("a.pmanage").onclick = e => { e.preventDefault(); localStorage.setItem(PKEY, "pessoal"); location.hash = "#/atalhos"; };
   }
   const ATALHOS = [["YouTube", "https://www.youtube.com", "Vídeos"], ["Netflix", "https://www.netflix.com", "Filmes e séries"],
     ["Spotify", "https://open.spotify.com", "Música"], ["GitHub", "https://github.com", "Seus repositórios"],
